@@ -98,6 +98,10 @@ main{padding:18px 0 40px}
 .lb td.n{font-family:Kanit;color:var(--red);width:2.2em}
 .lb tr.me{background:var(--card)}
 .lb small{display:block;color:var(--soft);font-size:13px}
+.top .skip{min-height:40px;padding:6px 12px;font-size:14px;background:transparent;color:var(--soft);border:1px solid var(--line)}
+.top .skip.warn{background:var(--red);color:#fff;border-color:var(--red)}
+.res .big{width:100%;min-height:64px;font-size:22px;margin-top:12px}
+.res .again{background:transparent;color:var(--soft);font-size:15px;min-height:44px;width:100%;margin-top:6px}
 .boss{background:var(--red2);color:#fff;border-radius:14px;padding:10px 14px;margin-bottom:10px;display:flex;justify-content:space-between;font-family:Kanit;font-size:20px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -236,12 +240,12 @@ function run(){
   killWriter();
   const it=Q.items[Q.pos];if(!it||(Q.boss&&Q.boss.end&&Date.now()>=Q.boss.end))return finish();
   const n=Q.boss?'':`${Q.pos+1}/${Q.items.length}`;
-  app.innerHTML=`<div class="wrap"><div class="top"><button id="back" aria-label="กลับหน้าแรก">← ออก</button><div class="ph">${it.phase}</div><div class="cnt">${n}</div></div>
+  app.innerHTML=`<div class="wrap"><div class="top"><button id="back" aria-label="กลับหน้าแรก">← ออก</button><div class="ph">${it.phase}</div><div class="cnt">${n}</div><button id="skip" class="skip">ข้าม</button></div>
   ${Q.boss?`<div class="boss"><span id="bt">90</span><span>ได้ <b id="bs">${Q.boss.score}</b> ตัว</span></div>`:`<div class="prog"><i style="width:${Q.pos/Q.items.length*100}%"></i></div>`}
   ${promptHtml(it)}
   <div class="board" id="board">${gridSvg}<div id="pad"></div></div>
   <div class="timer" id="tm"></div>
-  <div class="row">${it.kind==='learn'?'<button id="anim">ดูลำดับขีด</button>':''}<button id="hint">ใบ้ขีดถัดไป</button><button id="skip">ข้าม</button></div>
+  <div class="row" id="tools">${it.kind==='learn'?'<button id="anim">ดูลำดับขีด</button>':''}<button id="hint">ใบ้ขีดถัดไป</button></div>
   <div class="res" id="res"></div></div>`;
   document.getElementById('back').onclick=()=>{if(Q.boss)endBossEarly();home()};
   const word=it.kind==='word'?it.w[0]:null;
@@ -276,7 +280,8 @@ function run(){
     const res=document.getElementById('res');
     const txt=it.kind==='learn'?'เขียนตามได้แล้ว':st===3?'ยอดเยี่ยม':st===2?'ดีมาก':'ผ่าน ลองใหม่ให้ได้สามดาวนะ';
     res.innerHTML=`<div class="stars">${starHtml(st)}</div><div class="msg">${txt}</div><div style="color:var(--soft);font-size:14px">พลาด ${mist} ขีด · ${sec.toFixed(1)} วินาที${it.kind==='learn'?' · รอบเรียนไม่นับดาว':''}</div>
-      <div class="row"><button id="again">เขียนอีกรอบ</button><button class="pri" id="next">ต่อไป</button></div>`;
+      <button class="pri big" id="next">ต่อไป →</button><button class="again" id="again">เขียนตัวนี้อีกรอบ</button>`;
+    document.getElementById('tools').style.display='none';document.getElementById('skip').style.display='none';
     res.classList.add('show');
     document.getElementById('next').onclick=()=>{Q.pos++;run()};
     document.getElementById('again').onclick=run;
@@ -288,7 +293,9 @@ function run(){
     const an=document.getElementById('anim');
     if(an)an.onclick=()=>{W.cancelQuiz();W.hideCharacter();W.animateCharacter({onComplete:()=>{setTimeout(()=>{W.hideCharacter();quiz()},400)}})};
     document.getElementById('hint').onclick=()=>{mist++;W.cancelQuiz();W.animateCharacter({onComplete:()=>{setTimeout(()=>{W.hideCharacter();quiz()},300)}})};
-    document.getElementById('skip').onclick=()=>{if(it.kind==='test'||it.kind==='boss')markWeak(it.ch,true),save();Q.pos++;run()};
+    const sk=document.getElementById('skip');let armed=null;
+    sk.onclick=()=>{if(!armed){sk.textContent='แตะอีกครั้งเพื่อข้าม';sk.classList.add('warn');armed=setTimeout(()=>{armed=null;sk.textContent='ข้าม';sk.classList.remove('warn')},3000);return}
+      clearTimeout(armed);if(it.kind==='test'||it.kind==='boss')markWeak(it.ch,true),save();Q.pos++;run()};
   });
 }
 function markWeak(c,w){const x=S.ch[c]||(S.ch[c]={best:0});x.weak=w}
