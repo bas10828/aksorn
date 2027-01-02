@@ -85,9 +85,10 @@ function currentUser(req) {
 const MAX_DATA = 60000;
 function cleanProgress(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
-  const out = { done: [], setStars: {}, ch: {}, streak: 0, last: '', boss: 0 };
+  const out = { done: [], setStars: {}, words: {}, ch: {}, streak: 0, last: '', boss: 0 };
   if (Array.isArray(p.done)) out.done = [...new Set(p.done.filter(n => Number.isInteger(n) && n >= 0 && n < 100))];
   if (p.setStars && typeof p.setStars === 'object') for (const [k, v] of Object.entries(p.setStars)) if (/^\d{1,2}$/.test(k)) out.setStars[k] = clamp(v, 0, 3);
+  if (p.words && typeof p.words === 'object') for (const [k, v] of Object.entries(p.words)) if (/^\d{1,2}$/.test(k)) out.words[k] = clamp(v, 0, 3);
   if (p.ch && typeof p.ch === 'object') for (const [k, v] of Object.entries(p.ch).slice(0, 5000)) {
     if ([...k].length === 1 && v && typeof v === 'object') out.ch[k] = { best: clamp(v.best, 0, 3), weak: !!v.weak };
   }
@@ -98,7 +99,7 @@ function cleanProgress(p) {
 }
 function clamp(v, a, b) { v = Math.floor(+v || 0); return Math.max(a, Math.min(b, v)); }
 function starsOf(p) {
-  return Object.values(p.setStars).reduce((a, b) => a + b, 0) + Object.values(p.ch).reduce((a, c) => a + (c.best || 0), 0);
+  return Object.values(p.setStars).reduce((a, b) => a + b, 0) + Object.values(p.words || {}).reduce((a, b) => a + b, 0) + Object.values(p.ch).reduce((a, c) => a + (c.best || 0), 0);
 }
 function dateNum(s) { if (!s) return 0; const [y, m, d] = s.split('-').map(Number); return y * 10000 + m * 100 + d; }
 function mergeProgress(a, b) { // รวมของสองเครื่อง เก็บค่าที่ดีกว่า
@@ -106,6 +107,7 @@ function mergeProgress(a, b) { // รวมของสองเครื่อ�
   const o = cleanProgress(a);
   o.done = [...new Set(o.done.concat(b.done))];
   for (const [k, v] of Object.entries(b.setStars)) o.setStars[k] = Math.max(o.setStars[k] || 0, v);
+  for (const [k, v] of Object.entries(b.words)) o.words[k] = Math.max(o.words[k] || 0, v);
   for (const [k, v] of Object.entries(b.ch)) { const x = o.ch[k]; o.ch[k] = x ? { best: Math.max(x.best, v.best), weak: x.weak || v.weak } : v; }
   o.streak = Math.max(o.streak, b.streak); o.boss = Math.max(o.boss, b.boss);
   if (dateNum(b.last) > dateNum(o.last)) o.last = b.last;
