@@ -163,6 +163,28 @@ main{padding:18px 0 40px}
 @media(prefers-reduced-motion:reduce){.nd.cur,.nd .pin,.conf i,.bigst span{animation:none!important}.bigst span{transform:none}}
 
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.qbox{position:relative;background:var(--card);border-radius:18px;padding:22px 14px;text-align:center;margin:6px 0 14px}
+.qbox .spk{position:absolute;right:10px;top:10px}
+.qz{font-size:112px;line-height:1.05}.qm{font-size:26px;font-weight:700}.qr{color:var(--soft);font-size:17px;margin-top:6px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{min-height:82px;font-size:19px;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.25}
+.opt small,.mr small{color:var(--soft);font-size:14px;font-weight:400}.opt b,.mr b{font-size:21px}
+.opt.oz{font-size:64px;min-height:110px}
+.opt.good,.mc.good,.mr.good{background:#d8f2e2;border-color:#3fa06c;color:#15522f}
+.opt.bad,.mr.bad{background:#fbdcda;border-color:#b3201d;color:#7d1412}
+.opt:disabled{opacity:1}
+.mh{color:var(--soft);text-align:center;margin:6px 0 10px}
+.mt{display:grid;grid-template-columns:1fr 1.3fr;gap:12px}.mt>div{display:flex;flex-direction:column;gap:10px}
+.mc,.mr{min-height:72px;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.mc{font-size:46px}.mc.sel{border-color:var(--gold);background:#fff3d6;color:#2b1a05}.mc:disabled,.mr:disabled{opacity:1}
+.qbox~.slots{display:flex;justify-content:center;gap:10px}.qbox~.slots .zh{width:76px;height:76px;font-size:50px}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.tile{width:84px;height:84px;font-size:54px;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:16px;box-shadow:0 4px 0 var(--line)}.tile:disabled{opacity:.25}
+.fb{position:fixed;left:0;right:0;bottom:0;z-index:60;padding:14px 16px calc(16px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;animation:fbup .2s ease-out}
+.fb.good{background:#d8f2e2;color:#15522f}.fb.bad{background:#fbdcda;color:#7d1412}
+.fb .fbt{font-size:22px;font-weight:800}.fb .fba{font-size:19px;margin-top:4px}.fb .fba .zh{font-size:30px}.fb .fbn{font-size:14px;opacity:.8}
+.fb.good .pri{background:#2f8a57}.fb .big{margin-top:10px}
+@keyframes fbup{from{transform:translateY(100%)}to{transform:none}}
 </style>
 </head>
 <body>
@@ -270,9 +292,10 @@ function promptHtml(it){
 function run(){
   killWriter();
   const it=Q.items[Q.pos];if(!it||(Q.boss&&Q.boss.end&&Date.now()>=Q.boss.end))return finish();
-  const n=Q.boss?'':`${Q.pos+1}/${Q.items.length}`;
+  if(Q.lesson&&['choose','match','order'].includes(it.kind))return runQuiz(it);
+  const n=Q.boss?'':Q.lesson?`${Math.min(Q.ok+1,Q.base)}/${Q.base}`:`${Q.pos+1}/${Q.items.length}`;
   app.innerHTML=`<div class="wrap"><div class="top"><button id="back" aria-label="กลับหน้าแรก">← ออก</button><div class="ph">${it.phase}</div><div class="cnt">${n}</div><button id="skip" class="skip">ข้าม</button></div>
-  ${Q.boss?`<div class="boss"><span id="bt">90</span><span>ได้ <b id="bs">${Q.boss.score}</b> ตัว</span></div>`:`<div class="prog"><i style="width:${Q.pos/Q.items.length*100}%"></i></div>`}
+  ${Q.boss?`<div class="boss"><span id="bt">90</span><span>ได้ <b id="bs">${Q.boss.score}</b> ตัว</span></div>`:`<div class="prog"><i style="width:${(Q.lesson?Q.ok/Q.base:Q.pos/Q.items.length)*100}%"></i></div>`}
   ${promptHtml(it)}
   <div class="board" id="board">${gridSvg}<div id="pad"></div></div>
   <div class="timer" id="tm"></div>
@@ -305,8 +328,9 @@ function run(){
     let st=mist===0?3:mist<=2?2:1;
     const nStrokes=(word?chars:[it.ch]).reduce((a,c)=>a+(HZ_DATA[c]?HZ_DATA[c].strokes.length:5),0);
     if(it.kind!=='learn'&&sec>nStrokes*3+6&&st>1)st--;
-    if(it.kind==='test'){const c=S.ch[it.ch]||(S.ch[it.ch]={best:0});c.best=Math.max(c.best||0,st);c.weak=mist>0;Q.results[it.ch]=st}
+    if(it.kind==='test'){const c=S.ch[it.ch]||(S.ch[it.ch]={best:0});if(!Q.lesson)c.best=Math.max(c.best||0,st);c.weak=mist>0;Q.results[it.ch]=st}
     if(it.kind==='word'){Q.words+=st}
+    if(Q.lesson){Q.ok++;if(it.kind!=='learn'&&mist>=2)Q.err++}
     save();
     const res=document.getElementById('res');
     const txt=it.kind==='learn'?'เขียนตามได้แล้ว':st===3?'ยอดเยี่ยม':st===2?'ดีมาก':'ผ่าน ลองใหม่ให้ได้สามดาวนะ';
@@ -326,7 +350,7 @@ function run(){
     document.getElementById('hint').onclick=()=>{mist++;W.cancelQuiz();W.animateCharacter({onComplete:()=>{setTimeout(()=>{W.hideCharacter();quiz()},300)}})};
     const sk=document.getElementById('skip');let armed=null;
     sk.onclick=()=>{if(!armed){sk.textContent='แตะอีกครั้งเพื่อข้าม';sk.classList.add('warn');armed=setTimeout(()=>{armed=null;sk.textContent='ข้าม';sk.classList.remove('warn')},3000);return}
-      clearTimeout(armed);if(it.kind==='test'||it.kind==='boss')markWeak(it.ch,true),save();Q.pos++;run()};
+      clearTimeout(armed);if(it.kind==='test'||it.kind==='boss')markWeak(it.ch,true),save();if(Q.lesson){Q.err++;if((it.rq||0)<2)Q.items.push(Object.assign({},it,{rq:(it.rq||0)+1}))}Q.pos++;run()};
   });
 }
 function markWeak(c,w){const x=S.ch[c]||(S.ch[c]={best:0});x.weak=w}
@@ -338,10 +362,10 @@ function finish(){
   const keys=Object.keys(Q.results);const avg=keys.length?keys.reduce((a,k)=>a+Q.results[k],0)/keys.length:0;
   const toSt=a=>a>=2.7?3:a>=2?2:1;
   if(Q.node==null) return celebrate('ทวนเสร็จแล้ว',toSt(avg),sumTable(keys),startWeak);
-  const nd=NODES[Q.node];let st;
-  if(nd.t==='c')st=Q.results[nd.ch]||1;
-  else if(nd.t==='t'){st=toSt(avg);if(!S.done.includes(nd.set))S.done.push(nd.set);S.setStars[nd.set]=Math.max(S.setStars[nd.set]||0,st)}
-  else{st=toSt(Q.words/Math.max(1,Q.items.length));S.words=S.words||{};S.words[nd.set]=Math.max(S.words[nd.set]||0,st)}
+  const nd=NODES[Q.node];let st=Q.err===0?3:Q.err<=2?2:1;
+  if(nd.t==='c'){const c=S.ch[nd.ch]||(S.ch[nd.ch]={best:0});c.best=Math.max(c.best||0,st);if(!Q.err)c.weak=false}
+  else if(nd.t==='t'){if(!S.done.includes(nd.set))S.done.push(nd.set);S.setStars[nd.set]=Math.max(S.setStars[nd.set]||0,st)}
+  else{S.words=S.words||{};S.words[nd.set]=Math.max(S.words[nd.set]||0,st)}
   save();
   const k=Q.node;
   const body=nd.t==='t'?sumTable(keys):nd.t==='w'?`<div class="sum"><table>${SETS[nd.set].words.map(w=>`<tr><td class="zh">${w[0]}</td><td>${esc(w[3])}<br><span style="color:var(--soft)">${w[1]} ${w[2]}</span></td></tr>`).join('')}</table></div>`:`<div class="shz zh">${nd.ch}</div><p class="shm">${esc(C[nd.ch][2])}<br><span>${C[nd.ch][0]} ${C[nd.ch][1]}</span></p>`;
@@ -429,8 +453,8 @@ function home(){
 let outArm=0;function confirmOut(){const b=document.getElementById('aOut');if(Date.now()-outArm<3000)return true;outArm=Date.now();b.textContent='แตะอีกครั้งเพื่อออก';return false}
 function nodeSheet(k){
   const nd=NODES[k],st=nStars(nd),w=WORLDS[nd.set];
-  const info=nd.t==='c'?`<div class="shz zh">${nd.ch}</div><p class="shm">${esc(C[nd.ch][2])}<br><span>${C[nd.ch][0]} ${C[nd.ch][1]}</span></p><p class="shn">ดูลำดับขีด เขียนทับเส้นจาง แล้วเขียนจากความจำอีกรอบ</p>`
-   :nd.t==='t'?`<div class="shz zh">考</div><p class="shm">สอบท้ายบท</p><p class="shn">เขียน 10 ตัวของบทนี้จากความจำ และทวนตัวจากบทก่อน ผ่านแล้วบทถัดไปจะเปิด</p>`
+  const info=nd.t==='c'?`<div class="shz zh">${nd.ch}</div><p class="shm">${esc(C[nd.ch][2])}<br><span>${C[nd.ch][0]} ${C[nd.ch][1]}</span></p><p class="shn">บทเรียน 10 ข้อ: เขียนตัวใหม่ เลือกความหมาย เลือกคำอ่าน และทวนตัวเก่า</p>`
+   :nd.t==='t'?`<div class="shz zh">考</div><p class="shm">สอบท้ายบท</p><p class="shn">10 ข้อคละแบบจากทั้งบท ผ่านแล้วบทถัดไปจะเปิด</p>`
    :`<div class="shz zh">词</div><p class="shm">คำศัพท์สองตัว</p><p class="shn">${SETS[nd.set].words.map(x=>`<span class="zh">${x[0]}</span> ${x[2]}`).join(' · ')}</p>`;
   const el=document.createElement('div');el.className='sheet';
   el.innerHTML=`<div class="shbox" role="dialog" aria-label="${esc(nName(nd))}"><small>บทที่ ${nd.set+1} · ${esc(w.n)}</small>${info}<div class="stars" style="text-align:center;font-size:36px">${starHtml(st)}</div>
@@ -447,9 +471,86 @@ function startNode(k){
     const rev=shuffle(prev.filter(c=>S.ch[c]&&S.ch[c].weak)).concat(shuffle(prev.filter(c=>!(S.ch[c]&&S.ch[c].weak)))).slice(0,3);
     items=shuffle(s.chars.concat(rev)).map(c=>({kind:'test',ch:c,phase:'สอบท้ายบท',review:rev.includes(c)}));}
   else items=s.words.map(w=>({kind:'word',w,phase:'คำศัพท์สองตัว'}));
-  Q={items,pos:0,set:nd.set,node:k,results:{},words:0,title:nName(nd)};run();
+  items=buildLesson(k);
+  Q={items,pos:0,set:nd.set,node:k,results:{},words:0,title:nName(nd),lesson:1,base:items.length,ok:0,err:0};run();
 }
 
+
+// ---------- บทเรียน 10 ข้อ ----------
+const ALLC=Object.keys(C);
+const pick=(arr,n,not)=>shuffle(arr.filter(x=>!not.includes(x))).slice(0,n);
+function poolBefore(k){const out=[];for(let i=0;i<k;i++){const n=NODES[i];if(n.t==='c')out.push(n.ch)}return out}
+function charOpts(x,pool,key){key=key||(c=>c);const o=[],seen=new Set([key(x)]);for(const c of shuffle(pool).concat(shuffle(ALLC))){if(o.length>=3)break;if(c===x||o.includes(c)||seen.has(key(c)))continue;seen.add(key(c));o.push(c)}return shuffle([x,...o])}
+function distinctRead(cs){const seen=new Set(),o=[];for(const c of cs){if(seen.has(C[c][1]))continue;seen.add(C[c][1]);o.push(c)}return o}
+function mqItem(x,pool,mode){
+  const opts=charOpts(x,pool,mode==='read'?(c=>C[c][1]):mode==='mean'?(c=>C[c][2]):null);
+  if(mode==='mean')return{kind:'choose',phase:'เลือกความหมาย',q:`<div class="qz zh">${x}</div>`,say:x,opts:opts.map(c=>({t:esc(C[c][2]),ok:c===x})),ans:C[x][2],ah:esc(C[x][2]),ch:x};
+  if(mode==='read')return{kind:'choose',phase:'เลือกคำอ่าน',q:`<div class="qz zh">${x}</div>`,say:x,opts:opts.map(c=>({t:`<b>${C[c][1]}</b><small>${C[c][0]}</small>`,ok:c===x})),ans:1,ah:`${C[x][1]} ${C[x][0]}`,ch:x};
+  return{kind:'choose',phase:'ตัวไหนแปลว่า',q:`<div class="qm">${esc(C[x][2])}</div><div class="qr">${C[x][1]} · ${C[x][0]}</div>`,opts:opts.map(c=>({t:`<span class="zh">${c}</span>`,ok:c===x,zh:1})),ans:x,ah:`<span class="zh">${x}</span>`,ch:x};
+}
+function matchItem(cs){return{kind:'match',phase:'จับคู่ตัวอักษรกับคำอ่าน',cs:distinctRead(cs).slice(0,4)}}
+function orderItem(w,pool){const d=pick(pool.length>=4?pool:ALLC,2,[...w[0]]);return{kind:'order',phase:'เรียงเป็นคำ',w,tiles:shuffle([...w[0],...d])}}
+function wordsFor(set){return SETS.slice(0,set+1).flatMap(s=>s.words)}
+function buildLesson(k){
+  const nd=NODES[k],s=SETS[nd.set];
+  const weakFirst=a=>shuffle(a.filter(c=>S.ch[c]&&S.ch[c].weak)).concat(shuffle(a.filter(c=>!(S.ch[c]&&S.ch[c].weak))));
+  if(nd.t==='c'){
+    const x=nd.ch,pool=poolBefore(k),rev=weakFirst(pool).slice(0,4);
+    const it=[{kind:'learn',ch:x,phase:'เรียนตัวใหม่'},mqItem(x,pool,'mean'),mqItem(x,pool,'read'),{kind:'test',ch:x,phase:'เขียนจากความจำ'}];
+    const kinds=['test','mean','read','from'];
+    const mid=rev.map((c,i)=>kinds[i]==='test'?{kind:'test',ch:c,phase:'ทบทวน เขียนจากความจำ',review:1}:mqItem(c,pool.concat(x),kinds[i]));
+    while(mid.length<4)mid.push(mqItem(x,pool,['from','mean','read','from'][mid.length]));
+    it.push(...shuffle(mid));
+    it.push(pool.length>=3?matchItem([x,...shuffle(pool.filter(c=>c!==x))]):mqItem(x,pool,'from'));
+    const known=new Set(pool.concat(x));const w=shuffle(wordsFor(nd.set).filter(w=>[...w[0]].includes(x)&&[...w[0]].every(c=>known.has(c))))[0];
+    it.push(w?orderItem(w,pool):{kind:'test',ch:x,phase:'เขียนอีกรอบ'});
+    return it;
+  }
+  const cs=s.chars,prev=SETS.slice(0,nd.set).flatMap(z=>z.chars),all=prev.concat(cs);
+  if(nd.t==='t'){
+    const w=weakFirst(cs),rev=weakFirst(prev).slice(0,1);
+    return shuffle([...w.slice(0,5).map(c=>({kind:'test',ch:c,phase:'สอบ เขียนจากความจำ'})),
+      mqItem(w[5],all,'mean'),mqItem(w[6],all,'read'),mqItem(w[7],all,'from'),matchItem(shuffle(cs)),
+      rev.length?{kind:'test',ch:rev[0],phase:'ทวนบทก่อน เขียนจากความจำ',review:1}:mqItem(w[8],all,'mean')]);
+  }
+  const ws=shuffle(s.words),it=ws.slice(0,4).map(w=>orderItem(w,all));
+  ws.slice(4).concat(ws).slice(0,3).forEach(w=>{const o=pick(s.words,3,[w]);it.push({kind:'choose',phase:'คำนี้แปลว่า',q:`<div class="qz zh">${w[0]}</div>`,say:w[0],opts:shuffle([w,...o]).map(z=>({t:esc(z[3]),ok:z===w})),ah:esc(w[3])})});
+  ws.slice(0,3).forEach(w=>it.push({kind:'word',w,phase:'เขียนคำ'}));
+  return shuffle(it).slice(0,10);
+}
+function lessonNext(){Q.pos++;run()}
+function lessonFeedback(ok,ansHtml,it){
+  if(ok)Q.ok++;else{Q.err++;if(it.ch)markWeak(it.ch,true);if((it.rq||0)<2)Q.items.push(Object.assign({},it,{rq:(it.rq||0)+1}));save()}
+  bumpStreak();
+  const fb=document.createElement('div');fb.className='fb '+(ok?'good':'bad');
+  fb.innerHTML=`<div class="fbt">${ok?'ถูกต้อง':'ยังไม่ถูก'}</div>${ok?'':`<div class="fba">คำตอบ: ${ansHtml}</div><div class="fbn">ข้อนี้จะกลับมาอีกครั้งท้ายชุด</div>`}<button class="pri big" id="next">ต่อไป →</button>`;
+  document.body.appendChild(fb);const nb=fb.querySelector('#next');nb.onclick=()=>{fb.remove();lessonNext()};nb.focus();
+}
+function runQuiz(it){
+  const head=`<div class="wrap"><div class="top"><button id="back" aria-label="กลับแผนที่">← ออก</button><div class="ph">${it.phase}</div><div class="cnt">${Math.min(Q.ok+1,Q.base)}/${Q.base}</div></div><div class="prog"><i style="width:${Q.ok/Q.base*100}%"></i></div>`;
+  if(it.kind==='choose'){
+    app.innerHTML=head+`<div class="qbox">${it.q}${it.say?`<button class="spk" id="spk" aria-label="ฟังเสียง">${SPK}</button>`:''}</div><div class="opts">${it.opts.map((o,i)=>`<button class="opt${o.zh?' oz':''}" data-i="${i}">${o.t}</button>`).join('')}</div></div>`;
+    const bs=[...app.querySelectorAll('.opt')];
+    bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.disabled=true);const o=it.opts[+b.dataset.i];const good=bs[it.opts.findIndex(z=>z.ok)];good.classList.add('good');if(!o.ok)b.classList.add('bad');if(it.say)speak(it.say);lessonFeedback(o.ok,it.ah,it)});
+  }else if(it.kind==='match'){
+    const L=shuffle(it.cs),R=shuffle(it.cs);
+    app.innerHTML=head+`<p class="mh">แตะตัวอักษร แล้วแตะคำอ่านที่คู่กัน</p><div class="mt"><div>${L.map(c=>`<button class="mc zh" data-c="${c}">${c}</button>`).join('')}</div><div>${R.map(c=>`<button class="mr" data-c="${c}"><b>${C[c][1]}</b><small>${C[c][0]}</small></button>`).join('')}</div></div></div>`;
+    let sel=null,left=it.cs.length,wrong=false;
+    app.querySelectorAll('.mc').forEach(b=>b.onclick=()=>{app.querySelectorAll('.mc').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=b;speak(b.dataset.c)});
+    app.querySelectorAll('.mr').forEach(b=>b.onclick=()=>{if(!sel)return;if(sel.dataset.c===b.dataset.c){[sel,b].forEach(x=>{x.classList.remove('sel');x.classList.add('good');x.disabled=true});sel=null;if(--left===0){if(wrong)Q.err++;Q.ok++;bumpStreak();save();setTimeout(()=>lessonFeedback2(),300)}}
+      else{wrong=true;markWeak(sel.dataset.c,true);b.classList.add('bad');setTimeout(()=>b.classList.remove('bad'),500)}});
+  }else{
+    const w=it.w,need=[...w[0]];let got=[];
+    app.innerHTML=head+`<div class="qbox"><div class="qm">${esc(w[3])}</div><div class="qr">${w[2]} · ${w[1]}</div><button class="spk" id="spk" aria-label="ฟังเสียง">${SPK}</button></div><div class="slots">${need.map((c,i)=>`<div class="zh" id="sl${i}"></div>`).join('')}</div><div class="tiles">${it.tiles.map((c,i)=>`<button class="tile zh" data-i="${i}">${c}</button>`).join('')}</div><button class="again" id="undo">ลบตัวล่าสุด</button></div>`;
+    const tl=[...app.querySelectorAll('.tile')];
+    const draw=()=>need.forEach((c,i)=>{const s=document.getElementById('sl'+i);s.textContent=got[i]?got[i].textContent:'';s.classList.toggle('on',!!got[i])});
+    tl.forEach(b=>b.onclick=()=>{if(got.length>=need.length)return;got.push(b);b.disabled=true;draw();if(got.length===need.length){const ok=got.map(x=>x.textContent).join('')===w[0];tl.forEach(x=>x.disabled=true);document.getElementById('undo').style.display='none';speak(w[0]);lessonFeedback(ok,`<span class="zh">${w[0]}</span> ${esc(w[2])}`,it)}});
+    document.getElementById('undo').onclick=()=>{const b=got.pop();if(b){b.disabled=false;draw()}};
+  }
+  const sp=document.getElementById('spk');if(sp)sp.onclick=()=>speak(it.say||it.w[0]);
+  document.getElementById('back').onclick=()=>{document.querySelectorAll('.fb').forEach(x=>x.remove());home()};
+}
+function lessonFeedback2(){const fb=document.createElement('div');fb.className='fb good';fb.innerHTML=`<div class="fbt">จับคู่ครบแล้ว</div><button class="pri big" id="next">ต่อไป →</button>`;document.body.appendChild(fb);fb.querySelector('#next').onclick=()=>{fb.remove();lessonNext()}}
 
 function rankOf(ts){let r=RANKS[0][1];for(const x of RANKS)if(ts>=x[0])r=x[1];return r}
 function authScreen(mode,msg){
