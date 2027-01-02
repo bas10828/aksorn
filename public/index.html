@@ -122,7 +122,10 @@ main{padding:18px 0 40px}
 .ban small{display:block;font:600 12px Sarabun;color:#9b6b5a}.ban em{display:block;font:400 12px Sarabun;font-style:normal;color:#6b605b}
 .ban.night{background:#2a2142;color:#f4e9c8;border-color:#e8b64a;box-shadow:0 4px 0 #e8b64a}
 .nd{position:absolute;transform:translate(-50%,-50%);width:66px;height:66px;min-height:0;padding:0;border-radius:50%;border:4px solid #fff;background:radial-gradient(circle at 35% 30%,#ef5b4f,#a3171a);color:#fff;box-shadow:0 5px 0 #6e0f0e,0 8px 14px rgba(0,0,0,.25);z-index:3;display:grid;place-items:center}
-.nd .zh{font-size:32px;line-height:1}
+.nd .zh{font-size:30px;line-height:1;margin-top:4px}
+.nd{grid-template-rows:auto auto;align-content:center;gap:1px}
+.nd .th{font:600 11px Sarabun,sans-serif;line-height:1;opacity:.95;white-space:nowrap}
+.nd.cur .th{font-size:13px}
 .nd.nt{background:radial-gradient(circle at 35% 30%,#ffd36b,#c98a12);box-shadow:0 5px 0 #8a5a00,0 8px 14px rgba(0,0,0,.25);color:#5a2a00}
 .nd.nw{background:radial-gradient(circle at 35% 30%,#5fc497,#23805a);box-shadow:0 5px 0 #125339,0 8px 14px rgba(0,0,0,.25)}
 .nd.done{border-color:#e8b64a}
@@ -130,7 +133,7 @@ main{padding:18px 0 40px}
 .big{width:100%;min-height:64px;font-size:22px;margin-top:12px}.again{background:transparent;color:var(--soft);font-size:15px;min-height:44px;width:100%;margin-top:6px}
 .nd.lock{background:#e4dedb;box-shadow:0 4px 0 #b3aba7;border-color:#f4f0ee}
 .nd.cur{width:78px;height:78px;animation:bob 1.6s ease-in-out infinite}
-.nd.cur .zh{font-size:38px}
+.nd.cur .zh{font-size:36px}
 .nd .ns{position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);font-style:normal;font-size:15px;color:#e8b64a;letter-spacing:1px;text-shadow:0 1px 0 #7a4a00;white-space:nowrap}
 .nd .ns s{text-decoration:none;color:rgba(0,0,0,.18);text-shadow:none}
 .nd .pin{position:absolute;top:-52px;left:50%;transform:translateX(-50%);animation:pin 1.6s ease-in-out infinite}
@@ -369,6 +372,7 @@ const nStars=nd=>nd.t==='c'?(S.ch[nd.ch]?.best||0):nd.t==='t'?(S.setStars[nd.set
 const nDone=nd=>nStars(nd)>0||S.done.includes(nd.set);
 const curIdx=()=>{const k=NODES.findIndex(nd=>!nDone(nd));return k<0?NODES.length-1:k};
 const nLabel=nd=>nd.t==='c'?nd.ch:nd.t==='t'?'考':'词';
+const nRead=nd=>nd.t==='c'?C[nd.ch][1]:nd.t==='t'?'สอบ':'คำ';
 const nName=nd=>nd.t==='c'?`${nd.ch} ${C[nd.ch][2]}`:nd.t==='t'?'สอบท้ายบท':'คำศัพท์สองตัว';
 function deco(w,band){
   const f=w.c,o=[];const put=(x,y,s)=>o.push(`<div class="dc" style="left:${x}%;top:${y}px">${s}</div>`);
@@ -408,7 +412,7 @@ function home(){
    ${bands.map(b=>{const w=WORLDS[b.i]||WORLDS[0];const st=SETS[b.i];return `<div class="ban${w.night?' night':''}" style="top:${b.top+b.h-(b.i?0:PAD_B)-BAN+58}px"><small>บทที่ ${b.i+1}</small>${w.n}<em>${st.name.replace(/^ด่าน \d+ /,'')}</em></div>`}).join('')}
    ${NODES.map((nd,k)=>{const p=pos[k],done=nDone(nd),lock=k>cur,st=nStars(nd);
      return `<button class="nd n${nd.t}${done?' done':''}${lock?' lock':''}${k===cur?' cur':''}" data-k="${k}" style="left:${p.x}%;top:${p.top}px" ${lock?'disabled':''} aria-label="${esc(nName(nd))}">
-       ${lock?'<svg viewBox="0 0 24 24" width="24" height="24"><rect x="5" y="11" width="14" height="10" rx="2" fill="#8d8480"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="#8d8480" stroke-width="2.4" fill="none"/></svg>':`<span class="zh">${nLabel(nd)}</span>`}
+       ${lock?'<svg viewBox="0 0 24 24" width="24" height="24"><rect x="5" y="11" width="14" height="10" rx="2" fill="#8d8480"/><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="#8d8480" stroke-width="2.4" fill="none"/></svg>':`<span class="zh">${nLabel(nd)}</span><small class="th">${nRead(nd)}</small>`}
        ${done&&st?`<i class="ns">${'★'.repeat(st)}<s>${'★'.repeat(3-st)}</s></i>`:''}${k===cur?'<b class="pin"><svg viewBox="0 0 40 52" width="34" height="44"><path d="M20 50 C20 50 38 30 38 18 A18 18 0 1 0 2 18 C2 30 20 50 20 50Z" fill="#e8b64a" stroke="#7a4a00" stroke-width="2"/><text x="20" y="25" font-size="17" text-anchor="middle" font-weight="700" fill="#7a1010">笔</text></svg></b>':''}</button>`}).join('')}
   </div>
   <nav class="dock"><button id="qWeak" ${weak?'':'disabled'}><b>ทบทวน</b><small>${weak?weak+' ตัว':'ยังไม่มี'}</small></button>
@@ -427,7 +431,7 @@ function nodeSheet(k){
   const nd=NODES[k],st=nStars(nd),w=WORLDS[nd.set];
   const info=nd.t==='c'?`<div class="shz zh">${nd.ch}</div><p class="shm">${esc(C[nd.ch][2])}<br><span>${C[nd.ch][0]} ${C[nd.ch][1]}</span></p><p class="shn">ดูลำดับขีด เขียนทับเส้นจาง แล้วเขียนจากความจำอีกรอบ</p>`
    :nd.t==='t'?`<div class="shz zh">考</div><p class="shm">สอบท้ายบท</p><p class="shn">เขียน 10 ตัวของบทนี้จากความจำ และทวนตัวจากบทก่อน ผ่านแล้วบทถัดไปจะเปิด</p>`
-   :`<div class="shz zh">词</div><p class="shm">คำศัพท์สองตัว</p><p class="shn">${SETS[nd.set].words.map(x=>x[0]).join(' · ')}</p>`;
+   :`<div class="shz zh">词</div><p class="shm">คำศัพท์สองตัว</p><p class="shn">${SETS[nd.set].words.map(x=>`<span class="zh">${x[0]}</span> ${x[2]}`).join(' · ')}</p>`;
   const el=document.createElement('div');el.className='sheet';
   el.innerHTML=`<div class="shbox" role="dialog" aria-label="${esc(nName(nd))}"><small>บทที่ ${nd.set+1} · ${esc(w.n)}</small>${info}<div class="stars" style="text-align:center;font-size:36px">${starHtml(st)}</div>
    <button class="pri big" id="play">${st?'เล่นอีกครั้ง':'เริ่มด่าน'}</button><button class="again" id="cls">ปิด</button></div>`;
